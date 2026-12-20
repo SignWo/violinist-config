@@ -113,7 +113,6 @@ class Config
             'allow_security_updates_on_concurrent_limit' => 0,
             'concurrent_updates_bypass_packages' => [],
             'maximum_update_request_age' => '',
-            'expired_update_request_cooldown' => '',
             'branch_prefix' => '',
             'commit_message_convention' => '',
             'allow_update_indirect_with_direct' => 0,
@@ -521,34 +520,19 @@ class Config
         return (int) $this->config->number_of_concurrent_updates;
     }
 
+    /**
+     * How long a package may have an open update request before it is frozen.
+     *
+     * A positive number followed by d (days), w (weeks) or m (months), such as
+     * 8w. An empty string when the option is not set or not valid.
+     */
     public function getMaximumUpdateRequestAge() : string
     {
-        return $this->getDurationConfigValue('maximum_update_request_age');
-    }
-
-    public function getExpiredUpdateRequestCooldown() : string
-    {
-        $configured_cooldown = $this->getDurationConfigValue('expired_update_request_cooldown');
-        if ($configured_cooldown !== '') {
-            return $configured_cooldown;
-        }
-
-        $maximum_age = $this->getMaximumUpdateRequestAge();
-        if ($maximum_age === '') {
+        if (!isset($this->config->maximum_update_request_age) || !is_string($this->config->maximum_update_request_age)) {
             return '';
         }
 
-        preg_match('/^([1-9][0-9]*)([dwm])$/', $maximum_age, $matches);
-        return ((int) $matches[1] * 2) . $matches[2];
-    }
-
-    private function getDurationConfigValue(string $key) : string
-    {
-        if (!isset($this->config->{$key}) || !is_string($this->config->{$key})) {
-            return '';
-        }
-
-        $value = trim($this->config->{$key});
+        $value = trim($this->config->maximum_update_request_age);
         if (!preg_match('/^[1-9][0-9]*[dwm]$/', $value)) {
             return '';
         }
